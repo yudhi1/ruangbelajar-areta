@@ -52,12 +52,14 @@ class FamilyController extends Controller
             ->all();
         $questions = $generator->generate($subject, $topic, $level, $manualQuestions);
         $token = (string) Str::uuid();
+        $startedAt = now()->timestamp;
         $request->session()->put("challenge_runs.{$token}", [
             'child_id' => $child->id,
             'subject' => $subject,
             'topic' => $topic,
             'level' => $level,
             'questions' => $questions,
+            'started_at' => $startedAt,
         ]);
 
         return Inertia::render('IslandMap', array_merge($this->pageProps($request), [
@@ -68,6 +70,7 @@ class FamilyController extends Controller
                 'title' => $topicData['name'],
                 'questions' => $questions,
                 'token' => $token,
+                'startedAt' => $startedAt,
             ],
         ]));
     }
@@ -243,6 +246,7 @@ class FamilyController extends Controller
                 'topic' => config("learning.subjects.{$attempt->subject}.topics.{$attempt->topic}.name"),
                 'score' => $attempt->score,
                 'stars' => $attempt->stars,
+                'durationSeconds' => $attempt->duration_seconds,
                 'date' => $attempt->created_at->format('d M'),
                 'level' => $attempt->level,
             ])->values(),
@@ -450,11 +454,13 @@ class FamilyController extends Controller
                 && $run['child_id'] === $child->id
                 && $run['subject'] === $subject
                 && $run['topic'] === $topic
-                && $run['level'] === $level,
+                && $run['level'] === $level
+                && is_numeric($run['started_at'] ?? null),
             422,
             'Sesi tantangan sudah tidak berlaku. Silakan mulai lagi.',
         );
 
+        $durationSeconds = max(0, now()->timestamp - (int) $run['started_at']);
         $questions = $run['questions'];
         abort_unless(count($data['answers']) === count($questions), 422, 'Jawaban belum lengkap.');
 
@@ -481,6 +487,7 @@ class FamilyController extends Controller
             'score' => $score,
             'question_count' => count($questions),
             'stars' => $stars,
+            'duration_seconds' => $durationSeconds,
             'answers' => $answers,
         ]);
 
@@ -493,6 +500,7 @@ class FamilyController extends Controller
             'total' => count($questions),
             'topic' => $topicData['name'],
             'level' => $level,
+            'durationSeconds' => $durationSeconds,
         ]);
     }
 

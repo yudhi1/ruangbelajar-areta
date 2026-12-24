@@ -11,13 +11,16 @@ A family learning app for grade-school learners. Parents can create an account a
 - 35 learning topics and 294 island challenges, with 20 questions per challenge
 - Twenty randomized multiple-choice questions per challenge, with server-checked answers
 - Parent-authored questions assigned to a specific subject, region, and island
-- Saved attempts, scores, stars, badges, and per-island progress
-- Parent dashboard with weekly activity, topic review suggestions, and a next-learning recommendation
+- Saved attempts, scores, stars, badges, per-island progress, and elapsed time for every completed challenge session
+- Parent dashboard with session durations, weekly activity, topic review suggestions, and a next-learning recommendation
 - Separate responsive Learning Center, island adventure map, and parent achievement dashboard
-- Separate sound effects and a calm synthesized background-music toggle during quizzes
+- Separate sound effects and a calm synthesized background-music toggle across the app
+- Parent-selectable Ceria, Lembut, and Retro game-audio themes, saved in the current browser
 - Persisted Qur’an source-reference submissions and decisions limited to configured reviewer emails; verse text and recitation audio remain unpublished
 - Optional metadata catalogs from QuranEnc (Indonesian translations) and AlQuran Cloud (Arabic reciter names); the app does not fetch ayat or play audio from these catalogs
 - A dedicated Quran menu with an original, text-only reading path for hijaiyah, short harakat, sound combinations, and basic sukun/tanwin/mad drills; early progress is stored per child in the current browser
+
+The live quiz timer starts when a challenge opens. Challenge duration is measured by the server until all answers are submitted; time spent idle in an open quiz is included. Parents can preview and switch sound themes with Atur suara in the header; the selection is saved per browser and device. Historical attempts created before duration tracking have no recorded duration.
 
 Curriculum mappings and starter lessons are draft learning guidance aligned to class ranges, not an official validation of current Kurikulum Merdeka learning outcomes. Please have an educator review them before presenting them as authoritative curriculum content. Qur’an review decisions apply only to source metadata; they do not approve or publish verse text or audio.
 

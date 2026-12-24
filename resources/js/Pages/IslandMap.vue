@@ -31,17 +31,74 @@ const answerChecked = ref(false);
 const answers = ref({});
 const showChildForm = ref(false);
 const showQuestionForm = ref(false);
+const showAudioSettings = ref(false);
 const showResult = ref(false);
 const correctOptionIndex = ref(0);
 const soundOn = ref(typeof window === 'undefined' || window.localStorage.getItem('pulau-angka-sound') !== 'off');
 const musicOn = ref(typeof window === 'undefined' || window.localStorage.getItem('pulau-angka-music') !== 'off');
+const soundThemes = {
+    playful: {
+        label: 'Ceria',
+        effects: {
+            tap: [[720, 0, 0.08, 0.028, 'triangle'], [960, 0.04, 0.06, 0.014, 'sine']],
+            menu: [[587, 0, 0.11, 0.025, 'sine'], [784, 0.07, 0.12, 0.021, 'sine'], [1047, 0.15, 0.18, 0.018, 'triangle']],
+            correct: [[659, 0, 0.12, 0.04, 'sine'], [880, 0.1, 0.13, 0.035, 'sine'], [1175, 0.2, 0.2, 0.03, 'triangle']],
+            incorrect: [[392, 0, 0.11, 0.025, 'triangle'], [330, 0.1, 0.15, 0.02, 'sine']],
+            complete: [[523, 0, 0.14, 0.035, 'sine'], [659, 0.11, 0.14, 0.035, 'sine'], [784, 0.22, 0.16, 0.03, 'sine'], [1047, 0.34, 0.25, 0.03, 'triangle']],
+        },
+        music: {
+            melody: [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23, 261.63, 329.63, 392, 493.88, 440, 392, 329.63, 293.66],
+            bassNotes: [130.81, 174.61, 196, 146.83],
+            beatMs: 720,
+            leadWave: 'sine',
+            bassWave: 'sine',
+        },
+    },
+    gentle: {
+        label: 'Lembut',
+        effects: {
+            tap: [[523, 0, 0.12, 0.02, 'sine']],
+            menu: [[523, 0, 0.18, 0.022, 'sine'], [659, 0.16, 0.2, 0.02, 'sine'], [784, 0.34, 0.25, 0.018, 'sine']],
+            correct: [[523, 0, 0.2, 0.03, 'sine'], [659, 0.17, 0.22, 0.026, 'sine'], [784, 0.34, 0.26, 0.022, 'sine']],
+            incorrect: [[349, 0, 0.2, 0.02, 'sine'], [294, 0.17, 0.22, 0.016, 'sine']],
+            complete: [[392, 0, 0.2, 0.024, 'sine'], [523, 0.18, 0.22, 0.024, 'sine'], [659, 0.38, 0.25, 0.022, 'sine'], [784, 0.62, 0.35, 0.02, 'sine']],
+        },
+        music: {
+            melody: [261.63, 293.66, 349.23, 392, 349.23, 293.66, 261.63, 329.63, 392, 440, 392, 349.23, 293.66, 329.63, 261.63, 293.66],
+            bassNotes: [130.81, 146.83, 174.61, 130.81],
+            beatMs: 880,
+            leadWave: 'sine',
+            bassWave: 'sine',
+        },
+    },
+    retro: {
+        label: 'Retro game',
+        effects: {
+            tap: [[660, 0, 0.055, 0.018, 'square']],
+            menu: [[440, 0, 0.08, 0.022, 'square'], [660, 0.08, 0.08, 0.02, 'square'], [880, 0.16, 0.12, 0.018, 'square']],
+            correct: [[784, 0, 0.08, 0.026, 'square'], [988, 0.09, 0.1, 0.024, 'square'], [1175, 0.2, 0.14, 0.02, 'square']],
+            incorrect: [[330, 0, 0.09, 0.02, 'square'], [247, 0.1, 0.13, 0.018, 'square']],
+            complete: [[523, 0, 0.1, 0.022, 'square'], [659, 0.1, 0.1, 0.022, 'square'], [784, 0.2, 0.1, 0.02, 'square'], [1047, 0.3, 0.2, 0.02, 'square']],
+        },
+        music: {
+            melody: [392, 523.25, 659.25, 523.25, 440, 587.33, 698.46, 587.33, 392, 523.25, 659.25, 783.99, 698.46, 659.25, 523.25, 440],
+            bassNotes: [130.81, 164.81, 196, 146.83],
+            beatMs: 590,
+            leadWave: 'triangle',
+            bassWave: 'square',
+        },
+    },
+};
+const soundThemeOptions = Object.entries(soundThemes).map(([id, theme]) => ({ id, label: theme.label }));
+const savedSoundTheme = typeof window === 'undefined' ? 'playful' : window.localStorage.getItem('pulau-angka-sound-theme');
+const soundTheme = ref(Object.prototype.hasOwnProperty.call(soundThemes, savedSoundTheme) ? savedSoundTheme : 'playful');
 let audioContext = null;
 let musicBus = null;
 let musicTimer = null;
 let musicStep = 0;
+let challengeClockTimer = null;
+const challengeNow = ref(Date.now());
 const avatarOptions = ['🐢', '🐬', '🦊', '🐼', '🐸', '🦄'];
-const melody = [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23, 261.63, 329.63, 392, 493.88, 440, 392, 329.63, 293.66];
-const bassNotes = [130.81, 174.61, 196, 146.83];
 const hijaiyahLetters = [
     { letter: 'ا', name: 'Alif' }, { letter: 'ب', name: 'Ba' }, { letter: 'ت', name: 'Ta' }, { letter: 'ث', name: 'Tsa' },
     { letter: 'ج', name: 'Jim' }, { letter: 'ح', name: 'Ha' }, { letter: 'خ', name: 'Kha' }, { letter: 'د', name: 'Dal' },
@@ -224,6 +281,32 @@ const childName = computed(() => activeChild.value?.name ?? 'Petualang');
 const playerXp = computed(() => Math.max(0, Number(props.stats.stars) || 0) * 10);
 const playerLevel = computed(() => Math.floor(playerXp.value / 100) + 1);
 const levelXpProgress = computed(() => playerXp.value % 100);
+const challengeElapsedSeconds = computed(() => {
+    const startedAt = Number(props.activeChallenge?.startedAt);
+
+    return startedAt ? Math.max(0, Math.floor(challengeNow.value / 1000) - startedAt) : 0;
+});
+const challengeElapsedLabel = computed(() => {
+    const elapsed = challengeElapsedSeconds.value;
+    const hours = Math.floor(elapsed / 3600);
+    const minutes = Math.floor((elapsed % 3600) / 60);
+    const seconds = elapsed % 60;
+    const pad = (part) => String(part).padStart(2, '0');
+
+    return hours ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}` : `${pad(Math.floor(elapsed / 60))}:${pad(seconds)}`;
+});
+
+function formatDuration(seconds) {
+    const elapsed = Math.max(0, Math.floor(Number(seconds) || 0));
+    const hours = Math.floor(elapsed / 3600);
+    const minutes = Math.floor((elapsed % 3600) / 60);
+    const remainingSeconds = elapsed % 60;
+
+    if (hours) return `${hours} jam ${minutes} menit ${remainingSeconds} detik`;
+    if (minutes) return `${minutes} menit ${remainingSeconds} detik`;
+
+    return `${remainingSeconds} detik`;
+}
 
 function getAudioContext() {
     if (typeof window === 'undefined') return null;
@@ -249,21 +332,13 @@ function resumeAudioContext(context) {
     }
 }
 
-function playSound(kind) {
-    if (!soundOn.value) return;
+function playSound(kind, preview = false) {
+    if (!soundOn.value && !preview) return;
     const context = getAudioContext();
     if (!context) return;
     resumeAudioContext(context);
 
-    const sounds = {
-        tap: [[540, 0, 0.055, 0.025, 'sine']],
-        menu: [[620, 0, 0.075, 0.025, 'sine'], [830, 0.065, 0.09, 0.022, 'sine'], [1046, 0.13, 0.13, 0.018, 'triangle']],
-        correct: [[660, 0, 0.12, 0.05, 'sine'], [880, 0.11, 0.19, 0.045, 'sine']],
-        incorrect: [[300, 0, 0.13, 0.035, 'triangle'], [245, 0.1, 0.16, 0.03, 'triangle']],
-        complete: [[523, 0, 0.15, 0.04, 'sine'], [659, 0.12, 0.15, 0.04, 'sine'], [784, 0.24, 0.25, 0.045, 'sine']],
-    };
-
-    for (const [frequency, offset, duration, volume, waveform] of sounds[kind] ?? []) {
+    for (const [frequency, offset, duration, volume, waveform] of soundThemes[soundTheme.value].effects[kind] ?? []) {
         const startAt = context.currentTime + offset;
         const oscillator = context.createOscillator();
         const gain = context.createGain();
@@ -319,6 +394,7 @@ function startMusic() {
     const context = getAudioContext();
     if (!context || !musicBus || context.state !== 'running') return;
 
+    const music = soundThemes[soundTheme.value].music;
     musicBus.gain.setTargetAtTime(0.09, context.currentTime, 0.4);
     musicStep = 0;
     const playNextBeat = () => {
@@ -327,15 +403,16 @@ function startMusic() {
             return;
         }
 
-        playMusicNote(melody[musicStep % melody.length], 0.48, 0.2);
+        const beatSeconds = music.beatMs / 1000;
+        playMusicNote(music.melody[musicStep % music.melody.length], beatSeconds * 0.67, 0.2, music.leadWave);
         if (musicStep % 4 === 0) {
-            playMusicNote(bassNotes[Math.floor(musicStep / 4) % bassNotes.length], 1.8, 0.11, 'sine');
+            playMusicNote(music.bassNotes[Math.floor(musicStep / 4) % music.bassNotes.length], beatSeconds * 2.5, 0.11, music.bassWave);
         }
         musicStep++;
     };
 
     playNextBeat();
-    musicTimer = window.setInterval(playNextBeat, 720);
+    musicTimer = window.setInterval(playNextBeat, music.beatMs);
 }
 
 function resumeMusicOnInteraction() {
@@ -372,8 +449,30 @@ function toggleMusic() {
     }
 }
 
+function saveSoundTheme() {
+    window.localStorage.setItem('pulau-angka-sound-theme', soundTheme.value);
+    if (musicTimer) stopMusic();
+    playSound('menu');
+    if (musicOn.value) resumeMusicOnInteraction();
+}
+
+watch(() => props.activeChallenge?.startedAt, (startedAt) => {
+    if (challengeClockTimer && typeof window !== 'undefined') {
+        window.clearInterval(challengeClockTimer);
+        challengeClockTimer = null;
+    }
+
+    if (!startedAt || typeof window === 'undefined') return;
+
+    challengeNow.value = Date.now();
+    challengeClockTimer = window.setInterval(() => {
+        challengeNow.value = Date.now();
+    }, 1000);
+}, { immediate: true });
+
 onBeforeUnmount(() => {
     stopMusic();
+    if (challengeClockTimer && typeof window !== 'undefined') window.clearInterval(challengeClockTimer);
     if (audioContext) {
         void audioContext.close();
     }
@@ -750,6 +849,9 @@ function goBackToMap() {
                 <small>petualangan belajar</small>
             </button>
             <div v-if="parent" class="header-actions">
+                <button class="audio-settings-toggle" aria-label="Pengaturan audio" @click="showAudioSettings = true">
+                    ⚙️ <span>Atur suara</span>
+                </button>
                 <button class="sound-toggle" @click="toggleSound" :aria-label="soundOn ? 'Matikan suara' : 'Nyalakan suara'">
                     {{ soundOn ? '♫' : '♪' }} <span>{{ soundOn ? 'Suara on' : 'Suara off' }}</span>
                 </button>
@@ -1182,6 +1284,7 @@ function goBackToMap() {
                 <div class="question-card">
                     <div class="question-progress">
                         <span>SOAL {{ activeQuestionIndex + 1 }} <small>/ {{ questions.length }}</small></span>
+                        <div class="challenge-timer" role="timer" :aria-label="`Waktu pengerjaan ${challengeElapsedLabel}`" aria-live="off"><span>⏱️</span><strong>{{ challengeElapsedLabel }}</strong></div>
                         <div class="question-dots"><i v-for="(_, index) in questions" :key="index" :class="{ done: index < activeQuestionIndex || answers[questions[index].id], current: index === activeQuestionIndex }"></i></div>
                     </div>
                     <div class="question-art">{{ activeSubject?.emoji }}</div>
@@ -1273,7 +1376,7 @@ function goBackToMap() {
                             <section class="panel recent-panel">
                                 <div class="panel-heading"><div><p>JEJAK TERAKHIR</p><h2>Petualangan terbaru</h2></div><span class="panel-emoji">📖</span></div>
                                 <div v-if="recentAttempts.length" class="recent-list">
-                                    <div v-for="(attempt, index) in recentAttempts" :key="index" class="recent-row"><span class="recent-dot">{{ subjects[topicProgress.find((item) => item.name === attempt.topic)?.subject]?.emoji || '✨' }}</span><div><b>{{ attempt.topic }}</b><small>{{ attempt.subject }} · {{ attempt.date }}</small></div><strong>{{ attempt.score }}%</strong></div>
+                                    <div v-for="(attempt, index) in recentAttempts" :key="index" class="recent-row"><span class="recent-dot">{{ subjects[topicProgress.find((item) => item.name === attempt.topic)?.subject]?.emoji || '✨' }}</span><div><b>{{ attempt.topic }}</b><small>{{ attempt.subject }} · {{ attempt.date }} · ⏱ {{ attempt.durationSeconds == null ? 'waktu belum tercatat' : formatDuration(attempt.durationSeconds) }}</small></div><strong>{{ attempt.score }}%</strong></div>
                                 </div>
                                 <div v-else class="empty-recent"><span>🐚</span><p>Belum ada jejak. Pilih tantangan pertama di peta!</p><button @click="view = 'map'">Jelajahi peta →</button></div>
                             </section>
@@ -1292,6 +1395,23 @@ function goBackToMap() {
                 <button class="nav-item" @click="playSound('menu'); showQuestionForm = true"><span>✏️</span><small>Soal</small></button>
             </nav>
         </template>
+
+        <div v-if="showAudioSettings && parent" class="modal-backdrop" @click.self="showAudioSettings = false">
+            <section class="child-modal audio-settings-modal">
+                <button class="modal-close" aria-label="Tutup pengaturan audio" @click="showAudioSettings = false">×</button>
+                <div class="modal-illustration">🎵</div>
+                <p class="eyebrow">PENGATURAN ORANG TUA</p>
+                <h2>Pilih suasana suara</h2>
+                <p class="modal-copy">Ganti gaya efek tombol dan musik latar untuk petualangan belajar.</p>
+                <label class="audio-theme-label">Tema suara
+                    <select v-model="soundTheme" class="audio-theme-select" @change="saveSoundTheme">
+                        <option v-for="theme in soundThemeOptions" :key="theme.id" :value="theme.id">{{ theme.label }}</option>
+                    </select>
+                </label>
+                <button class="learning-secondary-button audio-preview-button" @click="playSound('complete', true)">Dengarkan contoh tema</button>
+                <small class="audio-settings-note">Pilihan ini tersimpan di browser dan perangkat ini. Gunakan tombol Suara dan Musik untuk menyalakan atau mematikannya.</small>
+            </section>
+        </div>
 
         <div v-if="showQuestionForm && parent" class="modal-backdrop" @click.self="showQuestionForm = false">
             <section class="child-modal question-modal">
@@ -1354,6 +1474,7 @@ function goBackToMap() {
                 <p class="result-topic">{{ lastResult.topic }}</p>
                 <div class="result-stars">{{ '★'.repeat(lastResult.stars) }}<span>{{ '★'.repeat(3 - lastResult.stars) }}</span></div>
                 <div class="result-score"><strong>{{ lastResult.score }}%</strong><span>{{ lastResult.correct }} dari {{ lastResult.total }} jawaban benar</span></div>
+                <div class="result-session-time"><span>⏱️ Waktu pengerjaan</span><strong>{{ formatDuration(lastResult.durationSeconds) }}</strong></div>
                 <p class="result-message">{{ lastResult.score >= 85 ? 'Kamu sudah menguasai materi ini!' : lastResult.score >= 60 ? 'Sedikit lagi, terus semangat belajar!' : 'Yuk coba lagi, kamu pasti bisa!' }}</p>
                 <button class="primary-button full-button" @click="showResult = false">Lanjut jelajahi peta <span>→</span></button>
             </section>
